@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Monitoring Kendaraan</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #121828;
+            color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { width: 100%; max-width: 1100px; text-align: center; }
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00f5c9, #00bfff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        header p { font-size: 1.1rem; color: #8a99c4; margin-bottom: 20px; }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .sensor-card {
+            background-color: #1c243b;
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid #2a3652;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .sensor-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(42, 188, 255, 0.15);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            color: #c0c5d6;
+        }
+        .card-header .icon { font-size: 1.8rem; }
+        .card-header h2 { font-size: 1.2rem; font-weight: 600; }
+        .card-body .value {
+            font-size: 4rem;
+            font-weight: 700;
+            line-height: 1;
+            color: #ffffff;
+        }
+        .card-body .unit { font-size: 1.5rem; color: #8a99c4; margin-left: 5px; }
+        .card-body .status { font-size: 2.5rem; font-weight: 600; padding: 10px 0; }
+        .status-detected { color: #ff4d6d; }
+        .status-safe { color: #00f5c9; }
+        .speed-card { background: linear-gradient(135deg, #1c243b 0%, #252d45 100%); }
+        .speed-card.left { border-left: 3px solid #00bfff; }
+        .speed-card.right { border-right: 3px solid #00f5c9; }
+        .speed-indicator {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: rgba(0, 245, 201, 0.05);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            color: #8a99c4;
+        }
+        .speedometer-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #2a3652;
+            border-radius: 10px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        .speedometer-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00bfff, #00f5c9);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        .footer-info { font-size: 0.9rem; color: #5c6a91; }
+        .connection-status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .connection-status.connected {
+            background-color: rgba(0, 245, 201, 0.1);
+            color: #00f5c9;
+            border: 1px solid #00f5c9;
+        }
+        .connection-status.disconnected {
+            background-color: rgba(255, 77, 109, 0.1);
+            color: #ff4d6d;
+            border: 1px solid #ff4d6d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Dashboard Monitoring Robot</h1> 
+            <p>Menampilkan data operasional secara real-time.</p>
+            <div id="connectionStatus" class="connection-status disconnected">
+                ⚠️ Menghubungkan ke Firebase...
+            </div>
+        </header>
+
+        <main>
+            <div class="dashboard-grid">
+                <div class="sensor-card speed-card left">
+                    <div class="card-header">
+                        <span class="icon">⬅️</span>
+                        <h2>Ban Kiri</h2>
+                    </div>
+                    <div class="card-body">
+                        <span class="value" id="kecepatanBanKiri">0</span><span class="unit">PWM</span>
+                        <div class="speedometer-bar">
+                            <div class="speedometer-fill" id="speedBarKiri" style="width: 0%"></div>
+                        </div>
+                        <div class="speed-indicator" id="speedIndicatorKiri">Berhenti</div>
+                    </div>
+                </div>
+
+                <div class="sensor-card speed-card right">
+                    <div class="card-header">
+                        <span class="icon">➡️</span>
+                        <h2>Ban Kanan</h2>
+                    </div>
+                    <div class="card-body">
+                        <span class="value" id="kecepatanBanKanan">0</span><span class="unit">PWM</span>
+                        <div class="speedometer-bar">
+                            <div class="speedometer-fill" id="speedBarKanan" style="width: 0%"></div>
+                        </div>
+                        <div class="speed-indicator" id="speedIndicatorKanan">Berhenti</div>
+                    </div>
+                </div>
+
+                <div class="sensor-card">
+                    <div class="card-header">
+                        <span class="icon">⚡️</span>
+                        <h2>Status Kendaraan</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="status status-detected" id="statusKendaraan">Mati</div>
+                    </div>
+                </div>
+
+                <div class="sensor-card">
+                    <div class="card-header">
+                        <span class="icon">📦</span>
+                        <h2>Barang Diambil</h2>
+                    </div>
+                    <div class="card-body">
+                        <span class="value" id="barangDiambil">0</span><span class="unit">Pcs</span>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-info">
+                <p id="lastUpdate">Menunggu data dari Firebase...</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <script>
+        // ========================================
+        // KONFIGURASI FIREBASE
+        // ========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBZ3PLP0WAsMdAzU5ipT3zgxjVxfnVZKdU",
+            authDomain: "monitoring-robot-86db4.firebaseapp.com",
+            databaseURL: "https://monitoring-robot-86db4-default-rtdb.firebaseio.com",
+            projectId: "monitoring-robot-86db4",
+            storageBucket: "monitoring-robot-86db4.firebasestorage.app",
+            messagingSenderId: "811083106978",
+            appId: "1:811083106978:web:dfc825dac7a86a907225fb"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const robotRef = database.ref('robotData');
+
+        // ========================================
+        // AUTO-TIMEOUT LOGIC (5 DETIK)
+        // ========================================
+        let lastDataTime = Date.now();
+        let lastTimestamp = ""; // FIX: Deklarasi variabel yang hilang
+        let currentStatus = "Mati";
+        const TIMEOUT_DURATION = 5000; // 5 detik
+
+        // Background checker - cek setiap 1 detik
+        setInterval(() => {
+            const timeSinceLastData = Date.now() - lastDataTime;
+            
+            if (timeSinceLastData > TIMEOUT_DURATION) {
+                // Sudah lebih dari 5 detik tidak ada data → Force status Mati
+                if (currentStatus !== "Mati") {
+                    console.log('⚠️ Timeout 5 detik - Status diubah ke Mati');
+                    currentStatus = "Mati";
+                    updateStatusDisplay("Mati");
+                }
+            }
+        }, 1000);
+
+        // ========================================
+        // LISTEN TO FIREBASE REAL-TIME
+        // ========================================
+        robotRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            
+            if (data) {
+                // Cek apakah ini data baru atau data lama
+                const currentTimestamp = data.lastUpdate || "";
+                
+                if (currentTimestamp !== lastTimestamp) {
+                    // Data BARU! Update waktu
+                    lastDataTime = Date.now();
+                    lastTimestamp = currentTimestamp;
+                    console.log('✓ Data BARU diterima dari Firebase:', currentTimestamp);
+                    
+                    // Set status "Nyala" karena ada data baru
+                    currentStatus = "Nyala";
+                } else {
+                    // Data LAMA (sama seperti sebelumnya)
+                    console.log('ℹ️ Data lama (tidak ada perubahan)');
+                }
+                
+                updateDashboard(data);
+                updateConnectionStatus(true);
+            } else {
+                updateConnectionStatus(false);
+                currentStatus = "Mati";
+                updateStatusDisplay("Mati");
+            }
+        }, (error) => {
+            console.error('Firebase error:', error);
+            updateConnectionStatus(false);
+        });
+
+        // ========================================
+        // UPDATE DASHBOARD
+        // ========================================
+        function updateDashboard(data) {
+            // Kecepatan Ban Kiri (bisa minus!)
+            const kecepatanKiri = data.kecepatanBanKiri || 0;
+            const absKiri = Math.abs(kecepatanKiri);
+            const dirKiri = kecepatanKiri >= 0 ? 'Maju' : 'Mundur';
+            
+            document.getElementById('kecepatanBanKiri').textContent = absKiri;
+            updateSpeedIndicator('Kiri', absKiri, dirKiri);
+            
+            // Kecepatan Ban Kanan (bisa minus!)
+            const kecepatanKanan = data.kecepatanBanKanan || 0;
+            const absKanan = Math.abs(kecepatanKanan);
+            const dirKanan = kecepatanKanan >= 0 ? 'Maju' : 'Mundur';
+            
+            document.getElementById('kecepatanBanKanan').textContent = absKanan;
+            updateSpeedIndicator('Kanan', absKanan, dirKanan);
+            
+            // Status Kendaraan (pakai currentStatus, bukan langsung dari data)
+            updateStatusDisplay(currentStatus);
+            
+            // Barang Diambil
+            document.getElementById('barangDiambil').textContent = data.barangDiambil || 0;
+            
+            // Last Update
+            document.getElementById('lastUpdate').textContent = 
+                `Terakhir diperbarui: ${data.lastUpdate || 'Tidak tersedia'}`;
+        }
+
+        function updateStatusDisplay(status) {
+            const statusElement = document.getElementById('statusKendaraan');
+            statusElement.textContent = status || 'Mati';
+            statusElement.className = status === 'Nyala' ? 'status status-safe' : 'status status-detected';
+        }
+
+        function updateSpeedIndicator(side, speed, direction) {
+            const maxPWM = 255;
+            const percentage = Math.min((speed / maxPWM) * 100, 100);
+            
+            const speedBar = document.getElementById(`speedBar${side}`);
+            const speedIndicator = document.getElementById(`speedIndicator${side}`);
+            
+            speedBar.style.width = percentage + '%';
+            
+            // Update text dengan arah
+            if (speed === 0) {
+                speedIndicator.textContent = 'Berhenti';
+                speedIndicator.style.color = '#8a99c4';
+            } else if (speed < 85) {
+                speedIndicator.textContent = `Pelan (${direction})`;
+                speedIndicator.style.color = '#00bfff';
+            } else if (speed < 170) {
+                speedIndicator.textContent = `Sedang (${direction})`;
+                speedIndicator.style.color = '#00f5c9';
+            } else if (speed < 230) {
+                speedIndicator.textContent = `Cepat (${direction})`;
+                speedIndicator.style.color = '#ffd700';
+            } else {
+                speedIndicator.textContent = `Sangat Cepat (${direction})`;
+                speedIndicator.style.color = '#ff4d6d';
+            }
+        }
+
+        function updateConnectionStatus(isConnected) {
+            const statusElement = document.getElementById('connectionStatus');
+            
+            if (isConnected) {
+                statusElement.className = 'connection-status connected';
+                statusElement.innerHTML = '✓ Terhubung ke Firebase';
+            } else {
+                statusElement.className = 'connection-status disconnected';
+                statusElement.innerHTML = '⚠️ Koneksi terputus';
+            }
+        }
+
+        // Log saat halaman dimuat
+        console.log('🔥 Dashboard loaded - Auto-timeout: 5 detik');
+    </script>
+</body>
+</html>
